@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pratama Printing - Jasa Print</title>
+<style>
+  :root {
+    --bg: #070b18;
+    --card: #101729;
+    --input: #0a1020;
+    --line: #27324d;
+    --text: #ffffff;
+    --muted: #a8b3cc;
+    --green: #22c55e;
+    --green-dark: #16a34a;
+    --red: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px;
+    line-height: 1.5;
+  }
+  .card {
+    max-width: 520px;
+    margin: 0 auto;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 24px 20px;
+  }
+  h1 { font-size: 1.7rem; text-align: center; }
+  .subtitle { color: var(--muted); text-align: center; margin: 6px 0 24px; }
+  .field { margin-bottom: 18px; }
+  label, legend { display: block; font-weight: 600; margin-bottom: 6px; }
+  input[type="text"], input[type="file"], textarea {
+    width: 100%;
+    background: var(--input);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px;
+    font: inherit;
+    font-size: 16px; /* biar iPhone tidak auto zoom */
+  }
+  input:focus, textarea:focus { outline: 2px solid var(--green); border-color: transparent; }
+  textarea { min-height: 90px; resize: vertical; }
+  input[type="file"]::file-selector-button {
+    background: var(--line);
+    color: var(--text);
+    border: 0;
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-right: 10px;
+    cursor: pointer;
+  }
+  .hint { color: var(--muted); font-size: .85rem; margin-top: 6px; }
+  #fileList { list-style: none; margin-top: 8px; font-size: .9rem; }
+  #fileList li { overflow-wrap: anywhere; }
+  fieldset { border: 0; }
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 12px;
+    background: var(--input);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .option input { width: 18px; height: 18px; accent-color: var(--green); }
+  .option:has(input:checked) { border-color: var(--green); }
+  .error { color: var(--red); font-size: .85rem; margin-top: 6px; display: none; }
+  .invalid .error { display: block; }
+  button {
+    width: 100%;
+    background: var(--green);
+    color: var(--text);
+    border: 0;
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:hover { background: var(--green-dark); }
+  button:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+  #notice {
+    display: none;
+    margin-top: 16px;
+    padding: 14px;
+    border: 1px solid var(--green);
+    border-radius: 10px;
+    text-align: center;
+  }
+  #notice a { color: var(--green); font-weight: 700; }
+  @media (min-width: 640px) {
+    body { padding: 48px 16px; }
+    .card { padding: 36px; }
+    h1 { font-size: 2rem; }
+  }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>Pratama Printing</h1>
+  <p class="subtitle">Isi data di bawah, lalu lanjut konfirmasi lewat WhatsApp.</p>
+
+  <form id="orderForm" novalidate>
+    <div class="field" id="namaField">
+      <label for="nama">Nama</label>
+      <input type="text" id="nama" autocomplete="name" placeholder="Nama kamu" required>
+      <p class="error">Nama wajib diisi.</p>
+    </div>
+
+    <div class="field" id="fileField">
+      <label for="file">File yang mau diprint</label>
+      <input type="file" id="file" multiple required>
+      <p class="hint">File belum terkirim dari sini. Lampirkan lagi di chat WA ya.</p>
+      <p class="error">Pilih minimal satu file.</p>
+      <ul id="fileList"></ul>
+    </div>
+
+    <div class="field">
+      <label for="catatan">Catatan (opsional)</label>
+      <textarea id="catatan" placeholder="Contoh: warna, A4, 2 rangkap"></textarea>
+    </div>
+
+    <fieldset class="field" id="bayarField">
+      <legend>Metode pembayaran</legend>
+      <div class="options">
+        <label class="option"><input type="radio" name="bayar" value="QRIS" required> QRIS</label>
+        <label class="option"><input type="radio" name="bayar" value="Tunai"> Tunai</label>
+      </div>
+      <p class="error">Pilih salah satu metode pembayaran.</p>
+    </fieldset>
+
+    <button type="submit" id="tombol">Klik Konfirmasi</button>
+  </form>
+
+  <div id="notice" role="status">
+    Jangan lupa lampirkan <b>file</b> (dan <b>bukti bayar</b> kalau pakai QRIS) di chat WhatsApp ya.<br>
+    <a id="waLink" href="#">Buka WhatsApp</a> kalau belum terbuka otomatis.
+  </div>
+</main>
+
+<script>
+  const WA_URL = "https://wa.me/6285648228272?s=t";
+  // Tempel URL Web App dari Google Apps Script di sini (berakhiran /exec)
+  const SHEET_URL = "TEMPEL_URL_APPS_SCRIPT_DI_SINI";
+
+  const form = document.getElementById("orderForm");
+  const namaInput = document.getElementById("nama");
+  const fileInput = document.getElementById("file");
+  const fileList = document.getElementById("fileList");
+  const notice = document.getElementById("notice");
+
+  // Tampilkan daftar file yang dipilih
+  fileInput.addEventListener("change", () => {
+    fileList.innerHTML = "";
+    if (fileInput.files.length) {
+      document.getElementById("fileField").classList.remove("invalid");
+    }
+    for (const f of fileInput.files) {
+      const li = document.createElement("li");
+      li.textContent = "📄 " + f.name;
+      fileList.appendChild(li);
+    }
+  });
+
+  // Hilangkan pesan error begitu diperbaiki
+  namaInput.addEventListener("input", () =>
+    document.getElementById("namaField").classList.remove("invalid"));
+  document.getElementById("bayarField").addEventListener("change", () =>
+    document.getElementById("bayarField").classList.remove("invalid"));
+
+  // Simpan order ke Google Sheets. Kalau gagal, pelanggan tetap lanjut ke WA.
+  async function simpanKeSheet(nama, file, catatan, bayar) {
+    if (!SHEET_URL.startsWith("https://")) return;
+    try {
+      await fetch(SHEET_URL, {
+        method: "POST",
+        mode: "no-cors",
+        keepalive: true,
+        signal: AbortSignal.timeout(6000),
+        body: new URLSearchParams({ nama, file, catatan, bayar })
+      });
+    } catch (err) {
+      console.warn("Gagal simpan ke Sheet:", err);
+    }
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const nama = namaInput.value.trim();
+    const catatan = document.getElementById("catatan").value.trim();
+    const bayar = form.querySelector('input[name="bayar"]:checked');
+
+    document.getElementById("namaField").classList.toggle("invalid", !nama);
+    document.getElementById("fileField").classList.toggle("invalid", !fileInput.files.length);
+    document.getElementById("bayarField").classList.toggle("invalid", !bayar);
+    if (!nama) { namaInput.focus(); return; }
+    if (!fileInput.files.length) { fileInput.focus(); return; }
+    if (!bayar) { form.querySelector('input[name="bayar"]').focus(); return; }
+
+    const files = Array.from(fileInput.files);
+    const daftarFile = files.map((f, i) => `${i + 1}. ${f.name}`).join("\n");
+
+    const pengingat = bayar.value === "QRIS"
+      ? "Saya akan lampirkan file dan bukti bayar QRIS di chat ini."
+      : "Saya akan lampirkan file di chat ini. Pembayaran tunai.";
+
+    const pesan = [
+      "Halo Pratama Printing, saya mau print.",
+      "",
+      `*Nama:* ${nama}`,
+      "*File:*",
+      daftarFile,
+      `*Catatan:* ${catatan || "-"}`,
+      `*Metode Pembayaran:* ${bayar.value}`,
+      "",
+      pengingat
+    ].join("\n");
+
+    const link = `${WA_URL}&text=${encodeURIComponent(pesan)}`;
+    document.getElementById("waLink").href = link;
+    notice.style.display = "block";
+    notice.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+    // Kunci tombol supaya data tidak tersimpan dua kali
+    const tombol = document.getElementById("tombol");
+    tombol.disabled = true;
+
+    // Jeda sebentar supaya pengingat sempat terbaca
+    const jeda = new Promise((r) => setTimeout(r, 2000));
+    await Promise.all([simpanKeSheet(nama, daftarFile, catatan, bayar.value), jeda]);
+    tombol.disabled = false;
+    window.location.href = link;
+  });
+</script>
+</body>
+</html>
